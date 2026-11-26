@@ -6,9 +6,8 @@
 package uefi
 
 import (
-	"runtime"
-
 	"github.com/u-root/u-root/pkg/boot/bzimage"
+	"github.com/usbarmory/tamago/mem"
 )
 
 const (
@@ -95,13 +94,14 @@ func (m *MemoryMap) E820() (e820 []bzimage.E820Entry) {
 
 	// When defragging we join unikernel allocation as a single page to
 	// ease its skipping during boot manager memory reservation.
-	ramStart, ramEnd := runtime.MemRegion()
+	start, end := mem.Region()
+	ramStart, ramEnd := uint64(start), uint64(end)
 
 	for _, desc := range m.Descriptors {
 		entry := desc.E820()
 
 		if prev != nil {
-			// join and isolate runtime.MemRegion()
+			// join and isolate mem.Region()
 			if (entry.Addr != ramStart && prev.Addr+prev.Size != ramEnd) &&
 				// join adjacent entries
 				(prev.MemType == entry.MemType && prev.Addr+prev.Size == entry.Addr) {
